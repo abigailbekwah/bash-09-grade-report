@@ -18,7 +18,7 @@ tmp_data=$(mktemp)
 trap 'rm -f "$tmp_data"' EXIT
 skipped_lines=0
 
-while IFS=, read -r name html css bash git; do 
+while IFS=, read -r name html css bash git || [[ -n "$name" ]]; do 
 (( line_num++))
 
 # Trim whitespace around CSV values
