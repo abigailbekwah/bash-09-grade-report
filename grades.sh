@@ -6,6 +6,13 @@ fi
 
 CSV_FILE=$1
 
+trim() {
+    local value="$1"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
 
 if [ ! -f "$CSV_FILE" ] || [ ! -r "$CSV_FILE" ]; then
     echo "Error: File '$CSV_FILE' is missing or unreadable." >&2
@@ -22,11 +29,11 @@ while IFS=, read -r name html css bash git || [[ -n "$name" ]]; do
 (( line_num++))
 
 # Trim whitespace around CSV values
-  name=$(echo "$name" | xargs 2>/dev/null)
-  html=$(echo "$html" | xargs 2>/dev/null)
-  css=$(echo "$css" | xargs 2>/dev/null)
-  bash=$(echo "$bash" | xargs 2>/dev/null)
-  git=$(echo "$git" | xargs 2>/dev/null)
+  name=$(trim "$name")
+  html=$(trim "$html")
+  css=$(trim "$css")
+  bash=$(trim "$bash")
+  git=$(trim "$git")
 
 # Check for missing values (now completely safe from subshell loss)
 if [[ -z "$name" || -z "$html" || -z "$css" || -z "$bash" || -z "$git" ]]; then
@@ -35,7 +42,7 @@ if [[ -z "$name" || -z "$html" || -z "$css" || -z "$bash" || -z "$git" ]]; then
     continue
 fi
 
-# check maximum score
+# validate that all scores are numeric
 if [[ ! "$html" =~ ^[0-9]+$ || ! "$css" =~ ^[0-9]+$ || ! "$bash" =~ ^[0-9]+$ || ! "$git" =~ ^[0-9]+$ ]]; then
         echo "Warning: Line $line_num contains a non-numeric score. Skipping." >&2
         ((skipped_lines++))
@@ -51,16 +58,6 @@ fi
 
 # Calculate total score and average
 total=$((html + css + bash + git))
-avg=$(awk -v total="$total" 'BEGIN {printf "%.2f", total/4}')
-#  echo "$sum|$name|$html|$css|$bash|$git" >> "$tmp_data"
-# done < <(tail -n +2 "$CSV_FILE" | tr -d '\r')
- 
-#     sum=$((html + css +bash + git))
-#     avg=$(awk "BEGIN {prinf \"%.2f\", $sum/4}")
-#     echo "$avg,$name"
-
-# Calculate the total score first
-total=$(( html + css + bash + git ))
 avg=$(awk -v total="$total" 'BEGIN {printf "%.2f", total/4}')
 
 # Determine the mention
@@ -79,28 +76,7 @@ fi
 #Store student record
 echo "$avg|$name|$html|$css|$bash|$git|$mention" >> "$tmp_data"
  
-# if [[ -z "$name" ]]; then
-#     echo "Line $line_num: missing name, skipped" >&2
- 
-# fi
-
-# for score in "$html" "$css" "$bash" "$git"; do
-# if ! [[ "$score" =~ ^[0-9]+$ ]]  || (( score > 20 )); then
-#     echo "Line $line_num: invalid score '$score' for $name, skipped" >&2
-# continue 2
-
-# fi 
  done < <(tail -n +2 "$CSV_FILE" | tr -d '\r')
-
-
-# printf "%-6s %-15s %-10s %-15s\n" "Rank" "Name" "Average" "mention"
-
-  # Output cleanly structured records to our storage file
-
-# =====================================================================
-# 3. SORTING AND FINAL ALIGNED PRINT
-# =====================================================================
-# skipped_lines=$(grep -c "skipped" "$tmp_data" 2>/dev/null || echo 0)
 
 # Display report header
 printf "%-6s %-14s %6s %6s %6s %6s %8s %-14s\n" \
